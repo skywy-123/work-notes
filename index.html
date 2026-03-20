@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Work Notes</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f2eb;
+    --surface: #faf8f3;
+    --surface2: #eeeae0;
+    --border: #d8d2c4;
+    --ink: #1a1710;
+    --ink2: #6b6555;
+    --ink3: #9e9585;
+    --accent: #c45c2e;
+    --high: #c45c2e;
+    --med: #c4932e;
+    --low: #2e9e5e;
+    --tag-bg: #e8e3d8;
+    --ai: #5c2ec4;
+    --ai-light: #f0ebff;
+    --ai-border: #c4b8f0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--ink); min-height: 100vh; }
+
+  /* HEADER */
+  header { background: var(--ink); padding: 18px 32px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; gap: 16px; flex-wrap: wrap; }
+  header h1 { font-family: 'Instrument Serif', serif; font-size: 1.5rem; color: var(--bg); letter-spacing: -0.01em; white-space: nowrap; }
+  header h1 span { color: var(--accent); font-style: italic; }
+  .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .tabs { display: flex; gap: 4px; background: rgba(255,255,255,0.08); border-radius: 8px; padding: 4px; }
+  .tab-btn { background: none; border: none; color: var(--ink3); font-family: 'DM Mono', monospace; font-size: 0.75rem; padding: 7px 16px; border-radius: 5px; cursor: pointer; transition: all 0.2s; letter-spacing: 0.04em; text-transform: uppercase; }
+  .tab-btn.active { background: var(--accent); color: white; font-weight: 500; }
+  .tab-btn:not(.active):hover { color: var(--bg); }
+  .api-key-btn { background: rgba(255,255,255,0.1); border: 1.5px solid rgba(255,255,255,0.15); color: rgba(255,255,255,0.6); font-family: 'DM Mono', monospace; font-size: 0.68rem; padding: 6px 12px; border-radius: 6px; cursor: pointer; transition: all 0.15s; letter-spacing: 0.04em; white-space: nowrap; }
+  .api-key-btn:hover { background: rgba(255,255,255,0.18); color: white; }
+  .api-key-btn.connected { color: #7dffb3; border-color: rgba(125,255,179,0.3); }
+
+  /* MAIN */
+  .main { max-width: 960px; margin: 0 auto; padding: 32px 24px; }
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; gap: 12px; flex-wrap: wrap; }
+  .section-title { font-family: 'Instrument Serif', serif; font-size: 1.8rem; color: var(--ink); }
+  .section-sub { font-family: 'DM Mono', monospace; font-size: 0.72rem; color: var(--ink3); margin-top: 2px; letter-spacing: 0.05em; }
+  .section-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+  /* BUTTONS */
+  .btn { display: inline-flex; align-items: center; gap: 6px; background: var(--ink); color: var(--bg); border: none; border-radius: 8px; padding: 9px 18px; font-family: 'DM Sans', sans-serif; font-size: 0.85rem; font-weight: 500; cursor: pointer; transition: all 0.15s; }
+  .btn:hover { background: var(--accent); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn:disabled:hover { background: var(--ink); }
+  .btn-ghost { background: none; color: var(--ink2); border: 1.5px solid var(--border); }
+  .btn-ghost:hover { background: var(--surface2); color: var(--ink); }
+  .btn-ai { background: var(--ai); color: white; }
+  .btn-ai:hover { background: #4a25a0; }
+  .btn-ai:disabled:hover { background: var(--ai); }
+
+  /* WEEK NAV */
+  .week-nav { display: flex; align-items: center; gap: 10px; margin-bottom: 28px; background: var(--surface); border: 1.5px solid var(--border); border-radius: 10px; padding: 10px 16px; }
+  .week-label { font-family: 'DM Mono', monospace; font-size: 0.82rem; color: var(--ink2); flex: 1; text-align: center; letter-spacing: 0.03em; }
+  .week-nav button { background: none; border: none; color: var(--ink2); cursor: pointer; font-size: 1rem; padding: 4px 8px; border-radius: 4px; transition: all 0.15s; }
+  .week-nav button:hover { background: var(--surface2); color: var(--ink); }
+
+  /* FILTERS */
+  .todo-filters { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .filter-btn { font-family: 'DM Mono', monospace; font-size: 0.72rem; padding: 5px 12px; border-radius: 20px; border: 1.5px solid var(--border); background: none; color: var(--ink2); cursor: pointer; letter-spacing: 0.04em; transition: all 0.15s; }
+  .filter-btn.active, .filter-btn:hover { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .filter-btn.f-high.active { background: var(--high); border-color: var(--high); }
+  .filter-btn.f-med.active { background: var(--med); border-color: var(--med); }
+  .filter-btn.f-low.active { background: var(--low); border-color: var(--low); }
+
+  /* TODO ITEMS */
+  .todo-list { display: flex; flex-direction: column; gap: 8px; }
+  .todo-item { background: var(--surface); border: 1.5px solid var(--border); border-radius: 10px; padding: 14px 16px; display: flex; align-items: flex-start; gap: 12px; transition: all 0.2s; animation: slideIn 0.2s ease; }
+  .todo-item:hover { border-color: var(--ink2); }
+  .todo-item.done { opacity: 0.5; }
+  .todo-item.done .todo-text { text-decoration: line-through; }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+  .todo-check { width: 20px; height: 20px; border: 2px solid var(--border); border-radius: 6px; cursor: pointer; flex-shrink: 0; margin-top: 1px; display: flex; align-items: center; justify-content: center; transition: all 0.15s; background: none; }
+  .todo-check:hover { border-color: var(--ink); }
+  .todo-check.checked { background: var(--ink); border-color: var(--ink); }
+  .todo-check.checked::after { content: '✓'; color: white; font-size: 0.75rem; }
+  .todo-body { flex: 1; }
+  .todo-text { font-size: 0.9rem; color: var(--ink); line-height: 1.4; }
+  .todo-meta { display: flex; align-items: center; gap: 8px; margin-top: 5px; flex-wrap: wrap; }
+  .priority-badge { font-family: 'DM Mono', monospace; font-size: 0.65rem; padding: 2px 8px; border-radius: 20px; letter-spacing: 0.06em; font-weight: 500; text-transform: uppercase; }
+  .p-high { background: #fde8e0; color: var(--high); }
+  .p-med { background: #fdf3e0; color: #9e6d2e; }
+  .p-low { background: #e0f5e9; color: #1e7a48; }
+  .todo-due { font-family: 'DM Mono', monospace; font-size: 0.68rem; color: var(--ink3); }
+  .todo-actions { display: flex; gap: 4px; flex-shrink: 0; opacity: 0; transition: opacity 0.15s; }
+  .todo-item:hover .todo-actions { opacity: 1; }
+  .icon-btn { background: none; border: none; cursor: pointer; color: var(--ink3); padding: 4px; border-radius: 4px; font-size: 0.85rem; transition: all 0.15s; }
+  .icon-btn:hover { background: var(--surface2); color: var(--ink); }
+  .icon-btn.del:hover { color: #c42e2e; }
+  .priority-group { margin-bottom: 20px; }
+  .group-label { font-family: 'DM Mono', monospace; font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink3); margin-bottom: 8px; padding-left: 2px; display: flex; align-items: center; gap: 8px; }
+  .group-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  /* ADD FORM */
+  .add-form { background: var(--surface); border: 1.5px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 24px; }
+  .add-form h3 { font-size: 0.85rem; font-weight: 500; color: var(--ink2); margin-bottom: 14px; font-family: 'DM Mono', monospace; letter-spacing: 0.04em; }
+  .form-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 140px; }
+  .form-group label { font-size: 0.72rem; color: var(--ink3); font-family: 'DM Mono', monospace; letter-spacing: 0.04em; }
+  .form-group input, .form-group select, .form-group textarea { background: var(--bg); border: 1.5px solid var(--border); border-radius: 7px; padding: 8px 11px; font-family: 'DM Sans', sans-serif; font-size: 0.85rem; color: var(--ink); outline: none; transition: border-color 0.15s; }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--ink); }
+  .form-group textarea { resize: vertical; min-height: 60px; }
+  .form-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .mt12 { margin-top: 12px; }
+
+  /* STATS */
+  .stats-bar { display: flex; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
+  .stat { background: var(--surface); border: 1.5px solid var(--border); border-radius: 9px; padding: 10px 16px; display: flex; align-items: center; gap: 10px; }
+  .stat-num { font-family: 'Instrument Serif', serif; font-size: 1.4rem; color: var(--ink); line-height: 1; }
+  .stat-label { font-size: 0.72rem; color: var(--ink3); font-family: 'DM Mono', monospace; letter-spacing: 0.04em; }
+
+  /* EMPTY */
+  .empty { text-align: center; padding: 48px 24px; color: var(--ink3); }
+  .empty-icon { font-size: 2.5rem; margin-bottom: 12px; }
+  .empty p { font-size: 0.9rem; }
+
+  /* AI PANELS */
+  .ai-panel { background: var(--ai-light); border: 1.5px solid var(--ai-border); border-radius: 12px; margin-bottom: 24px; overflow: hidden; animation: slideIn 0.2s ease; }
+  .ai-panel-header { padding: 13px 18px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1.5px solid var(--ai-border); background: rgba(92,46,196,0.06); }
+  .ai-panel-title { font-family: 'DM Mono', monospace; font-size: 0.73rem; color: var(--ai); letter-spacing: 0.07em; text-transform: uppercase; }
+  .ai-panel-close { background: none; border: none; color: var(--ai); cursor: pointer; font-size: 1rem; padding: 2px 6px; border-radius: 4px; opacity: 0.6; transition: opacity 0.15s; }
+  .ai-panel-close:hover { opacity: 1; }
+  .ai-panel-body { padding: 18px; }
+
+  /* AI SUGGEST */
+  .ai-suggest-row { display: flex; gap: 10px; margin-bottom: 14px; }
+  .ai-suggest-row input { flex: 1; background: white; border: 1.5px solid var(--ai-border); border-radius: 8px; padding: 9px 13px; font-family: 'DM Sans', sans-serif; font-size: 0.88rem; color: var(--ink); outline: none; }
+  .ai-suggest-row input:focus { border-color: var(--ai); }
+  .ai-suggestions { display: flex; flex-direction: column; gap: 8px; }
+  .ai-suggestion-item { background: white; border: 1.5px solid var(--ai-border); border-radius: 9px; padding: 12px 14px; display: flex; align-items: flex-start; gap: 12px; transition: border-color 0.15s; }
+  .ai-suggestion-item:hover { border-color: var(--ai); }
+  .ai-suggestion-body { flex: 1; }
+  .ai-suggestion-text { font-size: 0.88rem; color: var(--ink); }
+  .ai-suggestion-meta { font-size: 0.75rem; color: var(--ink3); margin-top: 4px; font-style: italic; }
+  .ai-add-btn { background: var(--ai); color: white; border: none; border-radius: 6px; padding: 5px 12px; font-size: 0.78rem; cursor: pointer; white-space: nowrap; font-family: 'DM Sans', sans-serif; transition: all 0.15s; flex-shrink: 0; }
+  .ai-add-btn:hover { background: #4a25a0; }
+  .ai-add-btn:disabled { background: var(--low); cursor: default; }
+
+  /* AI THINKING */
+  .ai-thinking { display: flex; align-items: center; gap: 10px; color: var(--ai); font-size: 0.85rem; font-family: 'DM Mono', monospace; padding: 8px 0; }
+  .ai-dots span { display: inline-block; width: 6px; height: 6px; background: var(--ai); border-radius: 50%; animation: dot-bounce 1.2s infinite; }
+  .ai-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .ai-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes dot-bounce { 0%,80%,100% { transform: translateY(0); opacity: 0.4; } 40% { transform: translateY(-5px); opacity: 1; } }
+
+  /* REVIEW */
+  .review-section { margin-bottom: 18px; }
+  .review-section:last-child { margin-bottom: 0; }
+  .review-section-title { font-family: 'DM Mono', monospace; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ai); margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--ai-border); }
+  .review-section p { font-size: 0.88rem; line-height: 1.7; color: var(--ink2); }
+  .review-task-list { list-style: none; display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+  .review-task-list li { font-size: 0.86rem; color: var(--ink2); padding: 8px 12px; background: white; border-radius: 7px; border: 1px solid var(--ai-border); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .review-carryover-btn { margin-left: auto; background: var(--ai); color: white; border: none; border-radius: 5px; padding: 4px 10px; font-size: 0.72rem; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.15s; white-space: nowrap; }
+  .review-carryover-btn:hover { background: #4a25a0; }
+  .review-carryover-btn:disabled { background: var(--low); cursor: default; }
+
+  /* PROJECTS */
+  .projects-layout { display: grid; grid-template-columns: 240px 1fr; gap: 24px; }
+  @media (max-width: 680px) { .projects-layout { grid-template-columns: 1fr; } }
+  .project-sidebar { background: var(--surface); border: 1.5px solid var(--border); border-radius: 12px; overflow: hidden; height: fit-content; position: sticky; top: 80px; }
+  .sidebar-header { padding: 14px 16px; border-bottom: 1.5px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .sidebar-title { font-size: 0.75rem; font-family: 'DM Mono', monospace; letter-spacing: 0.06em; color: var(--ink2); text-transform: uppercase; }
+  .sidebar-add { background: none; border: none; color: var(--ink2); cursor: pointer; font-size: 1.1rem; padding: 2px 4px; border-radius: 4px; transition: all 0.15s; }
+  .sidebar-add:hover { color: var(--accent); }
+  .project-list-nav { padding: 8px; }
+  .project-nav-item { padding: 9px 12px; border-radius: 7px; cursor: pointer; font-size: 0.88rem; color: var(--ink2); transition: all 0.15s; display: flex; align-items: center; justify-content: space-between; }
+  .project-nav-item:hover { background: var(--surface2); color: var(--ink); }
+  .project-nav-item.active { background: var(--ink); color: var(--bg); }
+  .project-nav-item .nav-count { font-family: 'DM Mono', monospace; font-size: 0.68rem; opacity: 0.6; }
+  .project-detail { background: var(--surface); border: 1.5px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .project-detail-header { padding: 20px 24px; border-bottom: 1.5px solid var(--border); background: var(--surface2); display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+  .project-name { font-family: 'Instrument Serif', serif; font-size: 1.5rem; color: var(--ink); }
+  .project-desc { font-size: 0.83rem; color: var(--ink2); margin-top: 4px; line-height: 1.5; }
+  .notes-area { padding: 20px 24px; }
+  .notes-list { display: flex; flex-direction: column; gap: 12px; }
+  .note-card { background: var(--bg); border: 1.5px solid var(--border); border-radius: 10px; padding: 14px 16px; transition: all 0.2s; animation: slideIn 0.2s ease; }
+  .note-card:hover { border-color: var(--ink2); }
+  .note-card-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 8px; gap: 12px; }
+  .note-card-title { font-weight: 500; font-size: 0.9rem; }
+  .note-card-date { font-family: 'DM Mono', monospace; font-size: 0.68rem; color: var(--ink3); white-space: nowrap; }
+  .note-card-body { font-size: 0.85rem; color: var(--ink2); line-height: 1.6; white-space: pre-wrap; }
+  .note-card-tags { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .note-tag { background: var(--tag-bg); color: var(--ink2); font-family: 'DM Mono', monospace; font-size: 0.65rem; padding: 2px 8px; border-radius: 20px; letter-spacing: 0.04em; }
+  .note-add-btn { padding: 16px 24px; border-top: 1.5px solid var(--border); }
+  .note-form { padding: 16px 24px; border-top: 1.5px solid var(--border); background: var(--surface2); display: none; }
+  .note-form.visible { display: block; }
+  .note-form h4 { font-size: 0.78rem; font-family: 'DM Mono', monospace; color: var(--ink2); margin-bottom: 12px; letter-spacing: 0.04em; }
+
+  /* MODAL */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(26,23,16,0.6); z-index: 200; display: flex; align-items: center; justify-content: center; padding: 24px; backdrop-filter: blur(2px); opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+  .modal-overlay.visible { opacity: 1; pointer-events: all; }
+  .modal { background: var(--surface); border: 1.5px solid var(--border); border-radius: 14px; padding: 28px; width: 100%; max-width: 460px; transform: translateY(12px); transition: transform 0.2s; }
+  .modal-overlay.visible .modal { transform: translateY(0); }
+  .modal h3 { font-family: 'Instrument Serif', serif; font-size: 1.3rem; margin-bottom: 18px; }
+  .modal-actions { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+  .api-note { font-size: 0.78rem; color: var(--ink3); margin-top: 8px; line-height: 1.55; }
+  .api-note a { color: #2e6bc4; }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Work <span>Notes</span></h1>
+  <div class="header-right">
+    <button class="api-key-btn" id="api-key-btn" onclick="showApiKeyModal()">⚙ API Key</button>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('todos',event)">Weekly To-Do</button>
+      <button class="tab-btn" onclick="switchTab('projects',event)">Projects</button>
+    </div>
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- TODOS -->
+  <div class="tab-panel active" id="tab-todos">
+    <div class="section-header">
+      <div>
+        <div class="section-title">Weekly To-Do</div>
+        <div class="section-sub">Organized by priority</div>
+      </div>
+      <div class="section-actions">
+        <button class="btn btn-ai" onclick="toggleAISuggest()">✦ AI Suggest</button>
+        <button class="btn btn-ai" onclick="runWeeklyReview()">✦ Weekly Review</button>
+        <button class="btn" onclick="showAddTodo()">+ Add Task</button>
+      </div>
+    </div>
+
+    <div class="week-nav">
+      <button onclick="changeWeek(-1)">←</button>
+      <div class="week-label" id="week-label"></div>
+      <button onclick="changeWeek(1)">→</button>
+    </div>
+
+    <div class="stats-bar" id="stats-bar"></div>
+
+    <!-- AI Suggest Panel -->
+    <div class="ai-panel" id="ai-suggest-panel" style="display:none">
+      <div class="ai-panel-header">
+        <span class="ai-panel-title">✦ AI Task Suggestions</span>
+        <button class="ai-panel-close" onclick="document.getElementById('ai-suggest-panel').style.display='none'">✕</button>
+      </div>
+      <div class="ai-panel-body">
+        <div class="ai-suggest-row">
+          <input type="text" id="ai-suggest-input" placeholder="Describe your work focus this week, e.g. 'finishing the product launch'" />
+          <button class="btn btn-ai" id="ai-suggest-btn" onclick="getAISuggestions()">✦ Suggest</button>
+        </div>
+        <div id="ai-suggest-results"></div>
+      </div>
+    </div>
+
+    <!-- Weekly Review Panel -->
+    <div class="ai-panel" id="ai-review-panel" style="display:none">
+      <div class="ai-panel-header">
+        <span class="ai-panel-title">✦ Weekly Review</span>
+        <button class="ai-panel-close" onclick="document.getElementById('ai-review-panel').style.display='none'">✕</button>
+      </div>
+      <div class="ai-panel-body">
+        <div id="ai-review-content"></div>
+      </div>
+    </div>
+
+    <!-- Add Todo Form -->
+    <div class="add-form" id="add-todo-form" style="display:none">
+      <h3>NEW TASK</h3>
+      <div class="form-row">
+        <div class="form-group" style="flex:2;min-width:200px">
+          <label>Task</label>
+          <input type="text" id="todo-text" placeholder="What needs to get done?" />
+        </div>
+        <div class="form-group">
+          <label>Priority</label>
+          <select id="todo-priority">
+            <option value="high">🔴 High</option>
+            <option value="med" selected>🟡 Medium</option>
+            <option value="low">🟢 Low</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Due (optional)</label>
+          <input type="date" id="todo-due" />
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn" onclick="addTodo()">Add Task</button>
+        <button class="btn btn-ghost" onclick="hideAddTodo()">Cancel</button>
+      </div>
+    </div>
+
+    <div class="todo-filters">
+      <button class="filter-btn active" onclick="setFilter('all',this)">All</button>
+      <button class="filter-btn f-high" onclick="setFilter('high',this)">🔴 High</button>
+      <button class="filter-btn f-med" onclick="setFilter('med',this)">🟡 Medium</button>
+      <button class="filter-btn f-low" onclick="setFilter('low',this)">🟢 Low</button>
+      <button class="filter-btn" onclick="setFilter('done',this)">✓ Done</button>
+    </div>
+
+    <div id="todo-container"></div>
+  </div>
+
+  <!-- PROJECTS -->
+  <div class="tab-panel" id="tab-projects">
+    <div class="section-header">
+      <div>
+        <div class="section-title">Project Notes</div>
+        <div class="section-sub">Track notes by project</div>
+      </div>
+    </div>
+    <div class="projects-layout">
+      <div class="project-sidebar">
+        <div class="sidebar-header">
+          <span class="sidebar-title">Projects</span>
+          <button class="sidebar-add" onclick="showAddProject()">+</button>
+        </div>
+        <div class="project-list-nav" id="project-nav"></div>
+      </div>
+      <div id="project-detail-area">
+        <div style="padding:64px 24px;text-align:center;color:var(--ink3);background:var(--surface);border:1.5px solid var(--border);border-radius:12px">
+          <div style="font-size:2rem;margin-bottom:10px">📁</div>
+          <p style="font-size:0.9rem">Select a project or create a new one</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Project Modal -->
+<div class="modal-overlay" id="project-modal">
+  <div class="modal">
+    <h3>New Project</h3>
+    <div class="form-group"><label>Project Name</label><input type="text" id="proj-name" placeholder="e.g. Q2 Launch" /></div>
+    <div class="form-group mt12"><label>Description (optional)</label><textarea id="proj-desc" placeholder="What is this project about?"></textarea></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="addProject()">Create</button>
+      <button class="btn btn-ghost" onclick="hideModal('project-modal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- API Key Modal -->
+<div class="modal-overlay" id="api-key-modal">
+  <div class="modal">
+    <h3>Anthropic API Key</h3>
+    <p style="font-size:0.84rem;color:var(--ink2);margin-bottom:16px;line-height:1.6">Enter your API key to enable AI features: smart task suggestions and weekly reviews.</p>
+    <div class="form-group"><label>API Key</label><input type="password" id="api-key-input" placeholder="sk-ant-..." /></div>
+    <p class="api-note">Your key is saved only in your browser's local storage and is sent only to the Anthropic API. Get a key at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a>.</p>
+    <div class="modal-actions">
+      <button class="btn" onclick="saveApiKey()">Save Key</button>
+      <button class="btn btn-ghost" onclick="hideModal('api-key-modal')">Cancel</button>
+      <button class="btn btn-ghost" onclick="clearApiKey()" style="margin-left:auto;color:#c42e2e">Remove Key</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// STATE
+let state = (() => { try { return JSON.parse(localStorage.getItem('worknotes_state')||'{}'); } catch { return {}; } })();
+function saveState() { localStorage.setItem('worknotes_state', JSON.stringify(state)); }
+let currentWeekOffset = 0, todoFilter = 'all', selectedProjectId = null, noteFormVisible = false;
+
+function getWeekKey(offset) {
+  const d = new Date(); d.setDate(d.getDate() + (offset??currentWeekOffset)*7);
+  const mon = new Date(d); mon.setDate(d.getDate()-((d.getDay()+6)%7));
+  return mon.toISOString().slice(0,10);
+}
+function getWeekTodos(offset) {
+  const k = getWeekKey(offset);
+  if (!state.todos) state.todos = {};
+  if (!state.todos[k]) state.todos[k] = [];
+  return state.todos[k];
+}
+
+// API KEY
+function getApiKey() { return localStorage.getItem('worknotes_apikey')||''; }
+function saveApiKey() {
+  const v = document.getElementById('api-key-input').value.trim();
+  if (!v) return;
+  localStorage.setItem('worknotes_apikey', v);
+  hideModal('api-key-modal'); updateApiKeyBtn();
+}
+function clearApiKey() { localStorage.removeItem('worknotes_apikey'); document.getElementById('api-key-input').value=''; hideModal('api-key-modal'); updateApiKeyBtn(); }
+function showApiKeyModal() { document.getElementById('api-key-input').value=getApiKey(); document.getElementById('api-key-modal').classList.add('visible'); }
+function updateApiKeyBtn() {
+  const btn = document.getElementById('api-key-btn');
+  if (getApiKey()) { btn.textContent='✦ AI Ready'; btn.classList.add('connected'); }
+  else { btn.textContent='⚙ API Key'; btn.classList.remove('connected'); }
+}
+
+// CLAUDE CALL
+async function callClaude(system, user) {
+  const key = getApiKey();
+  if (!key) { showApiKeyModal(); throw new Error('Please add your Anthropic API key first.'); }
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method:'POST',
+    headers:{ 'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true' },
+    body: JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:1000, system, messages:[{role:'user',content:user}] })
+  });
+  if (!r.ok) { const e=await r.json().catch(()=>({})); throw new Error(e.error?.message||`API error ${r.status}`); }
+  const d = await r.json();
+  return d.content.find(b=>b.type==='text')?.text||'';
+}
+
+// TABS
+function switchTab(name,e) {
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  if(e) e.target.classList.add('active');
+  if(name==='todos') renderTodos();
+  if(name==='projects') renderProjectNav();
+}
+
+// WEEK
+function changeWeek(d) { currentWeekOffset+=d; renderTodos(); }
+function getWeekLabel() {
+  const d=new Date(); d.setDate(d.getDate()+currentWeekOffset*7);
+  const mon=new Date(d); mon.setDate(d.getDate()-((d.getDay()+6)%7));
+  const fri=new Date(mon); fri.setDate(mon.getDate()+4);
+  const fmt=dt=>dt.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  const s=currentWeekOffset===0?' · Current Week':currentWeekOffset===-1?' · Last Week':currentWeekOffset===1?' · Next Week':'';
+  return `Week of ${fmt(mon)} – ${fmt(fri)}${s}`;
+}
+
+// TODOS
+function showAddTodo() { document.getElementById('add-todo-form').style.display='block'; document.getElementById('todo-text').focus(); }
+function hideAddTodo() { document.getElementById('add-todo-form').style.display='none'; document.getElementById('todo-text').value=''; document.getElementById('todo-due').value=''; }
+
+function addTodo(text, priority) {
+  const t = text||document.getElementById('todo-text').value.trim();
+  if(!t) return;
+  const todos=getWeekTodos();
+  todos.push({ id:Date.now().toString(), text:t, priority:priority||document.getElementById('todo-priority').value, due:document.getElementById('todo-due')?.value||'', done:false, created:new Date().toISOString() });
+  saveState(); if(!text) hideAddTodo(); renderTodos();
+}
+function toggleTodo(id) { const t=getWeekTodos().find(x=>x.id===id); if(t){t.done=!t.done;saveState();renderTodos();} }
+function deleteTodo(id) { const k=getWeekKey(); state.todos[k]=getWeekTodos().filter(x=>x.id!==id); saveState(); renderTodos(); }
+function setFilter(f,btn) { todoFilter=f; document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); renderTodos(); }
+
+function renderTodos() {
+  document.getElementById('week-label').textContent=getWeekLabel();
+  const todos=getWeekTodos();
+  const total=todos.length, done=todos.filter(t=>t.done).length, high=todos.filter(t=>t.priority==='high'&&!t.done).length;
+  document.getElementById('stats-bar').innerHTML=`
+    <div class="stat"><div class="stat-num">${total}</div><div class="stat-label">Total</div></div>
+    <div class="stat"><div class="stat-num">${done}</div><div class="stat-label">Done</div></div>
+    <div class="stat"><div class="stat-num">${total-done}</div><div class="stat-label">Remaining</div></div>
+    ${high>0?`<div class="stat"><div class="stat-num" style="color:var(--high)">${high}</div><div class="stat-label">High Priority</div></div>`:''}`;
+  let filtered = todoFilter==='done'?todos.filter(t=>t.done):todoFilter!=='all'?todos.filter(t=>t.priority===todoFilter&&!t.done):todos.filter(t=>!t.done);
+  const container=document.getElementById('todo-container');
+  if(!filtered.length){container.innerHTML=`<div class="empty"><div class="empty-icon">${todoFilter==='done'?'✅':'📋'}</div><p>${todoFilter==='done'?'No completed tasks this week':'No tasks yet — add one above!'}</p></div>`;return;}
+  if(todoFilter==='all'||todoFilter==='done'){
+    const groups=todoFilter==='done'?[{label:'Completed',items:filtered}]:[
+      {label:'🔴 High Priority',items:filtered.filter(t=>t.priority==='high')},
+      {label:'🟡 Medium Priority',items:filtered.filter(t=>t.priority==='med')},
+      {label:'🟢 Low Priority',items:filtered.filter(t=>t.priority==='low')}];
+    container.innerHTML=groups.filter(g=>g.items.length).map(g=>`<div class="priority-group"><div class="group-label">${g.label}</div><div class="todo-list">${g.items.map(renderTodoItem).join('')}</div></div>`).join('');
+  } else { container.innerHTML=`<div class="todo-list">${filtered.map(renderTodoItem).join('')}</div>`; }
+}
+function renderTodoItem(t) {
+  const due=t.due?`<span class="todo-due">Due ${new Date(t.due+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})}</span>`:'';
+  return `<div class="todo-item ${t.done?'done':''}">
+    <button class="todo-check ${t.done?'checked':''}" onclick="toggleTodo('${t.id}')"></button>
+    <div class="todo-body"><div class="todo-text">${esc(t.text)}</div><div class="todo-meta"><span class="priority-badge p-${t.priority}">${t.priority}</span>${due}</div></div>
+    <div class="todo-actions"><button class="icon-btn del" onclick="deleteTodo('${t.id}')">✕</button></div>
+  </div>`;
+}
+
+// AI SUGGEST
+function toggleAISuggest() {
+  const p=document.getElementById('ai-suggest-panel');
+  const showing=p.style.display!=='none';
+  p.style.display=showing?'none':'block';
+  if(!showing) setTimeout(()=>document.getElementById('ai-suggest-input').focus(),50);
+}
+
+async function getAISuggestions() {
+  const focus=document.getElementById('ai-suggest-input').value.trim();
+  const todos=getWeekTodos();
+  const existing=todos.map(t=>`- [${t.priority}] ${t.text}${t.done?' (done)':''}`).join('\n')||'No tasks yet.';
+  const results=document.getElementById('ai-suggest-results');
+  const btn=document.getElementById('ai-suggest-btn');
+  btn.disabled=true;
+  results.innerHTML=`<div class="ai-thinking"><div class="ai-dots"><span></span><span></span><span></span></div>Thinking of tasks for you...</div>`;
+  try {
+    const system=`You are a helpful work productivity assistant. Given someone's current to-do list and work focus, suggest 4-6 specific, actionable tasks they might be missing or should consider. For each, recommend a priority level.
+Respond ONLY with a valid JSON array, no markdown, no extra text:
+[{"text":"task description","priority":"high|med|low","reason":"brief one-sentence reason why this matters"}]`;
+    const user=`Current tasks:\n${existing}\n\nWork focus: ${focus||'general work productivity'}`;
+    const raw=await callClaude(system,user);
+    const suggestions=JSON.parse(raw.replace(/```json|```/g,'').trim());
+    window._aiSuggestions=suggestions;
+    results.innerHTML=`<div class="ai-suggestions">${suggestions.map((s,i)=>`
+      <div class="ai-suggestion-item">
+        <div class="ai-suggestion-body">
+          <div class="ai-suggestion-text">${esc(s.text)}</div>
+          <div class="ai-suggestion-meta">${esc(s.reason)}</div>
+        </div>
+        <span class="priority-badge p-${s.priority}" style="flex-shrink:0">${s.priority}</span>
+        <button class="ai-add-btn" id="sug-btn-${i}" onclick="addSuggestedTask(${i})">+ Add</button>
+      </div>`).join('')}</div>`;
+  } catch(err) {
+    results.innerHTML=`<div style="color:#c42e2e;font-size:0.85rem;padding:8px 0">Error: ${esc(err.message)}</div>`;
+  }
+  btn.disabled=false;
+}
+
+function addSuggestedTask(i) {
+  const s=window._aiSuggestions?.[i]; if(!s) return;
+  const todos=getWeekTodos();
+  todos.push({id:Date.now().toString(),text:s.text,priority:s.priority,due:'',done:false,created:new Date().toISOString()});
+  saveState(); renderTodos();
+  const btn=document.getElementById('sug-btn-'+i);
+  if(btn){btn.textContent='✓ Added';btn.disabled=true;}
+}
+
+// WEEKLY REVIEW
+async function runWeeklyReview() {
+  const panel=document.getElementById('ai-review-panel');
+  const content=document.getElementById('ai-review-content');
+  panel.style.display='block';
+  content.innerHTML=`<div class="ai-thinking"><div class="ai-dots"><span></span><span></span><span></span></div>Reviewing your week...</div>`;
+  const thisWeek=getWeekTodos(0), lastWeek=getWeekTodos(-1);
+  const fmt=ts=>ts.length?ts.map(t=>`- [${t.priority}][${t.done?'DONE':'PENDING'}] ${t.text}`).join('\n'):'No tasks.';
+  try {
+    const system=`You are a thoughtful work productivity coach conducting a weekly review. Be concise, warm, and actionable.
+Respond ONLY with a valid JSON object, no markdown:
+{"summary":"2-3 sentence overview of the week","wins":["completed tasks worth celebrating"],"carryover":[{"text":"task","priority":"high|med|low","reason":"why carry it forward"}],"recommendation":"1-2 sentence advice for next week"}
+Only include PENDING (not done) tasks in carryover. Focus on high and medium priority ones.`;
+    const user=`Week: ${getWeekLabel()}\n\nThis week's tasks:\n${fmt(thisWeek)}\n\nLast week's tasks (context):\n${fmt(lastWeek)}`;
+    const raw=await callClaude(system,user);
+    const d=JSON.parse(raw.replace(/```json|```/g,'').trim());
+    let html='';
+    html+=`<div class="review-section"><div class="review-section-title">📋 Week Overview</div><p>${esc(d.summary)}</p></div>`;
+    if(d.wins?.length) html+=`<div class="review-section"><div class="review-section-title">✅ Wins This Week</div><ul class="review-task-list">${d.wins.map(w=>`<li>🎉 ${esc(w)}</li>`).join('')}</ul></div>`;
+    if(d.carryover?.length){
+      window._reviewCarryover=d.carryover;
+      html+=`<div class="review-section"><div class="review-section-title">→ Suggested Carry-Over to Next Week</div><ul class="review-task-list">${d.carryover.map((c,i)=>`<li><span class="priority-badge p-${c.priority}">${c.priority}</span><span style="flex:1">${esc(c.text)}</span><button class="review-carryover-btn" id="carry-btn-${i}" onclick="carryoverTask(${i})">+ Next Week</button></li>`).join('')}</ul></div>`;
+    }
+    if(d.recommendation) html+=`<div class="review-section"><div class="review-section-title">💡 Advice for Next Week</div><p>${esc(d.recommendation)}</p></div>`;
+    content.innerHTML=html;
+  } catch(err) {
+    content.innerHTML=`<div style="color:#c42e2e;font-size:0.85rem;padding:8px 0">Error: ${esc(err.message)}</div>`;
+  }
+}
+
+function carryoverTask(i) {
+  const c=window._reviewCarryover?.[i]; if(!c) return;
+  const k=getWeekKey(1);
+  if(!state.todos) state.todos={};
+  if(!state.todos[k]) state.todos[k]=[];
+  state.todos[k].push({id:Date.now().toString(),text:c.text,priority:c.priority,due:'',done:false,created:new Date().toISOString()});
+  saveState();
+  const btn=document.getElementById('carry-btn-'+i);
+  if(btn){btn.textContent='✓ Added';btn.disabled=true;}
+}
+
+// PROJECTS
+function showAddProject() { document.getElementById('project-modal').classList.add('visible'); setTimeout(()=>document.getElementById('proj-name').focus(),100); }
+function hideModal(id) { document.getElementById(id).classList.remove('visible'); }
+
+function addProject() {
+  const name=document.getElementById('proj-name').value.trim(); if(!name) return;
+  if(!state.projects) state.projects=[];
+  const proj={id:Date.now().toString(),name,desc:document.getElementById('proj-desc').value.trim(),notes:[],created:new Date().toISOString()};
+  state.projects.push(proj); saveState(); hideModal('project-modal');
+  document.getElementById('proj-name').value=''; document.getElementById('proj-desc').value='';
+  renderProjectNav(); selectProject(proj.id);
+}
+function deleteProject(id) {
+  if(!confirm('Delete this project and all its notes?')) return;
+  state.projects=(state.projects||[]).filter(p=>p.id!==id);
+  if(selectedProjectId===id) selectedProjectId=null;
+  saveState(); renderProjectNav();
+  document.getElementById('project-detail-area').innerHTML=`<div style="padding:64px 24px;text-align:center;color:var(--ink3);background:var(--surface);border:1.5px solid var(--border);border-radius:12px"><div style="font-size:2rem;margin-bottom:10px">📁</div><p style="font-size:0.9rem">Select a project or create a new one</p></div>`;
+}
+function renderProjectNav() {
+  const projects=state.projects||[];
+  const nav=document.getElementById('project-nav');
+  if(!projects.length){nav.innerHTML=`<div style="padding:16px 12px;font-size:0.8rem;color:var(--ink3);text-align:center;font-family:'DM Mono',monospace">No projects yet</div>`;return;}
+  nav.innerHTML=projects.map(p=>`<div class="project-nav-item ${p.id===selectedProjectId?'active':''}" onclick="selectProject('${p.id}')"><span>${esc(p.name)}</span><span class="nav-count">${(p.notes||[]).length}</span></div>`).join('');
+}
+function selectProject(id) { selectedProjectId=id; noteFormVisible=false; renderProjectNav(); renderProjectDetail(); }
+function renderProjectDetail() {
+  const proj=(state.projects||[]).find(p=>p.id===selectedProjectId); if(!proj) return;
+  const notes=proj.notes||[];
+  const notesHtml=!notes.length?`<div class="empty" style="padding:32px"><div class="empty-icon">📝</div><p>No notes yet</p></div>`:`<div class="notes-list">${notes.slice().reverse().map(renderNote).join('')}</div>`;
+  document.getElementById('project-detail-area').innerHTML=`<div class="project-detail">
+    <div class="project-detail-header"><div><div class="project-name">${esc(proj.name)}</div>${proj.desc?`<div class="project-desc">${esc(proj.desc)}</div>`:''}</div><button class="icon-btn del" onclick="deleteProject('${proj.id}')">🗑</button></div>
+    <div class="notes-area">${notesHtml}</div>
+    <div class="note-add-btn"><button class="btn" onclick="toggleNoteForm()">+ Add Note</button></div>
+    <div class="note-form ${noteFormVisible?'visible':''}" id="note-form">
+      <h4>NEW NOTE</h4>
+      <div class="form-group"><label>Title</label><input type="text" id="note-title" placeholder="Note title" /></div>
+      <div class="form-group mt12"><label>Content</label><textarea id="note-body" placeholder="Write your note here..." style="min-height:100px"></textarea></div>
+      <div class="form-group mt12"><label>Tags (comma-separated)</label><input type="text" id="note-tags" placeholder="e.g. meeting, decision" /></div>
+      <div class="form-actions mt12"><button class="btn" onclick="addNote()">Save Note</button><button class="btn btn-ghost" onclick="toggleNoteForm()">Cancel</button></div>
+    </div>
+  </div>`;
+}
+function toggleNoteForm() { noteFormVisible=!noteFormVisible; const f=document.getElementById('note-form'); if(f){f.classList.toggle('visible',noteFormVisible);if(noteFormVisible)setTimeout(()=>document.getElementById('note-title').focus(),50);} }
+function addNote() {
+  const title=document.getElementById('note-title').value.trim(), body=document.getElementById('note-body').value.trim();
+  if(!title&&!body) return;
+  const proj=(state.projects||[]).find(p=>p.id===selectedProjectId); if(!proj) return;
+  if(!proj.notes) proj.notes=[];
+  const tags=document.getElementById('note-tags').value.split(',').map(t=>t.trim()).filter(Boolean);
+  proj.notes.push({id:Date.now().toString(),title,body,tags,date:new Date().toISOString()});
+  saveState(); noteFormVisible=false; renderProjectNav(); renderProjectDetail();
+}
+function deleteNote(noteId) {
+  const proj=(state.projects||[]).find(p=>p.id===selectedProjectId); if(!proj) return;
+  proj.notes=proj.notes.filter(n=>n.id!==noteId); saveState(); renderProjectNav(); renderProjectDetail();
+}
+function renderNote(note) {
+  const date=new Date(note.date).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+  const tags=(note.tags||[]).map(t=>`<span class="note-tag">${esc(t)}</span>`).join('');
+  return `<div class="note-card"><div class="note-card-header"><div class="note-card-title">${esc(note.title||'Untitled')}</div><div style="display:flex;align-items:center;gap:8px"><span class="note-card-date">${date}</span><button class="icon-btn del" onclick="deleteNote('${note.id}')">✕</button></div></div>${note.body?`<div class="note-card-body">${esc(note.body)}</div>`:''} ${tags?`<div class="note-card-tags">${tags}</div>`:''}</div>`;
+}
+
+// UTILS
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&e.target.id==='todo-text') addTodo();
+  if(e.key==='Enter'&&e.target.id==='proj-name') addProject();
+  if(e.key==='Enter'&&e.target.id==='ai-suggest-input') getAISuggestions();
+  if(e.key==='Escape') document.querySelectorAll('.modal-overlay.visible').forEach(m=>m.classList.remove('visible'));
+});
+
+// INIT
+updateApiKeyBtn(); renderTodos();
+if(state.projects?.length) renderProjectNav();
+</script>
+</body>
+</html>
